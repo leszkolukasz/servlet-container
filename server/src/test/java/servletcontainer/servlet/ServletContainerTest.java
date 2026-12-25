@@ -1,12 +1,9 @@
 package servletcontainer.servlet;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import servletcontainer.utils.SlowServlet;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -14,25 +11,7 @@ import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ServletContainerTest {
-
-    private Thread serverThread;
-    private ServletContainer servletContainer;
-
-    @AfterEach
-    void tearDown() throws InterruptedException {
-        servletContainer.stop();
-        Thread.sleep(1500);
-    }
-
-    void startServer(int port) throws InterruptedException {
-        serverThread = new Thread(() -> {
-            assertDoesNotThrow(() -> {servletContainer.start(port);});
-        });
-
-        serverThread.start();
-        Thread.sleep(2000);
-    }
+class ServletContainerTest extends ServletTestServer {
 
     private void makeRequest(HttpClient client, HttpRequest request) {
         try {
@@ -43,13 +22,13 @@ class ServletContainerTest {
     }
 
     @Test
-    void multithreading() throws URISyntaxException, IOException, InterruptedException {
+    void multithreading() throws IOException, InterruptedException {
         servletContainer = new ServletContainer(2);
         servletContainer.addRoute(SlowServlet.class, "/slow");
-        startServer(1234);
+        startServer();
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1234/slow"))
+                .uri(serverUri("/slow"))
                 .GET()
                 .build();
 
@@ -81,12 +60,12 @@ class ServletContainerTest {
     }
 
     @Test
-    void notFound() throws InterruptedException, URISyntaxException, IOException {
+    void notFound() throws IOException, InterruptedException {
         servletContainer = new ServletContainer(2);
-        startServer(1235);
+        startServer();
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1235/notfound"))
+                .uri(serverUri("/notfound"))
                 .GET()
                 .build();
 

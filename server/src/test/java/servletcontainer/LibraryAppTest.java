@@ -1,36 +1,17 @@
 package servletcontainer;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import servletcontainer.servlet.ServletContainer;
+import servletcontainer.servlet.ServletTestServer;
 
-import java.net.URI;
-import java.net.URISyntaxException;
+import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class LibraryAppTest {
-
-    private Thread serverThread;
-    private ServletContainer servletContainer;
-
-    @AfterEach
-    void tearDown() throws InterruptedException {
-        servletContainer.stop();
-        Thread.sleep(1500);
-    }
-
-    void startServer(int port) throws InterruptedException {
-        serverThread = new Thread(() -> {
-            assertDoesNotThrow(() -> {servletContainer.start(port);});
-        });
-
-        serverThread.start();
-        Thread.sleep(2000);
-    }
+class LibraryAppTest extends ServletTestServer {
 
     private HttpResponse<String> makeRequest(HttpClient client, HttpRequest request) {
         try {
@@ -43,13 +24,13 @@ class LibraryAppTest {
     }
 
     @Test
-    void bookShow() throws URISyntaxException, InterruptedException {
+    void bookShow() throws IOException {
         servletContainer = new ServletContainer(1);
         servletContainer.servletScan("src/test/resources/deploy");
-        startServer(1236);
+        startServer();
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1236/library/books/show"))
+                .uri(serverUri("/library/books/show"))
                 .GET()
                 .build();
 
@@ -79,10 +60,10 @@ class LibraryAppTest {
         assertEquals(expected, reponse.body().strip());
     }
 
-    void addSampleBook(int port, HttpClient client) throws URISyntaxException {
+    void addSampleBook(HttpClient client) {
         String requestBody = "name=testName&author=testAuthor";
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:" + port + "/library/books/add"))
+                .uri(serverUri("/library/books/add"))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                 .build();
@@ -91,13 +72,13 @@ class LibraryAppTest {
     }
 
     @Test
-    void bookAddGET() throws URISyntaxException, InterruptedException {
+    void bookAddGET() throws IOException {
         servletContainer = new ServletContainer(1);
         servletContainer.servletScan("src/test/resources/deploy");
-        startServer(1237);
+        startServer();
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1237/library/books/add"))
+                .uri(serverUri("/library/books/add"))
                 .GET()
                 .build();
 
@@ -126,18 +107,18 @@ class LibraryAppTest {
     }
 
     @Test
-    void bookAddPOST() throws URISyntaxException, InterruptedException {
+    void bookAddPOST() throws IOException {
         servletContainer = new ServletContainer(1);
         servletContainer.servletScan("src/test/resources/deploy");
-        startServer(1238);
+        startServer();
 
         var client = HttpClient.newBuilder()
                 .build();
 
-        addSampleBook(1238, client);
+        addSampleBook(client);
 
         var request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1238/library/books/show"))
+                .uri(serverUri("/library/books/show"))
                 .GET()
                 .build();
 
@@ -171,18 +152,18 @@ class LibraryAppTest {
     }
 
     @Test
-    void bookUpdateGET() throws URISyntaxException, InterruptedException {
+    void bookUpdateGET() throws IOException {
         servletContainer = new ServletContainer(1);
         servletContainer.servletScan("src/test/resources/deploy");
-        startServer(1239);
+        startServer();
 
         var client = HttpClient.newBuilder()
                 .build();
 
-        addSampleBook(1239, client);
+        addSampleBook(client);
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1239/library/books/update?id=0"))
+                .uri(serverUri("/library/books/update?id=0"))
                 .GET()
                 .build();
 
@@ -209,20 +190,20 @@ class LibraryAppTest {
     }
 
     @Test
-    void bookUpdatePOST() throws URISyntaxException, InterruptedException {
+    void bookUpdatePOST() throws IOException {
         servletContainer = new ServletContainer(1);
         servletContainer.servletScan("src/test/resources/deploy");
-        startServer(1240);
+        startServer();
 
         var client = HttpClient.newBuilder()
                 .build();
 
-        addSampleBook(1240, client);
+        addSampleBook(client);
 
         // Update book
         String requestBody = "id=0&name=newTestName&author=newTestAuthor";
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1240/library/books/update"))
+                .uri(serverUri("/library/books/update"))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                 .build();
@@ -231,7 +212,7 @@ class LibraryAppTest {
 
         // Show books
         request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1240/library/books/show"))
+                .uri(serverUri("/library/books/show"))
                 .GET()
                 .build();
 
@@ -265,16 +246,16 @@ class LibraryAppTest {
     }
 
     @Test
-    void bookDeleteGET() throws URISyntaxException, InterruptedException {
+    void bookDeleteGET() throws IOException {
         servletContainer = new ServletContainer(1);
         servletContainer.servletScan("src/test/resources/deploy");
-        startServer(1241);
+        startServer();
 
         var client = HttpClient.newBuilder()
                 .build();
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1241/library/books/delete"))
+                .uri(serverUri("/library/books/delete"))
                 .GET()
                 .build();
 
@@ -298,20 +279,20 @@ class LibraryAppTest {
     }
 
     @Test
-    void bookDeletePOST() throws URISyntaxException, InterruptedException {
+    void bookDeletePOST() throws IOException {
         servletContainer = new ServletContainer(1);
         servletContainer.servletScan("src/test/resources/deploy");
-        startServer(1242);
+        startServer();
 
         var client = HttpClient.newBuilder()
                 .build();
 
-        addSampleBook(1242, client);
+        addSampleBook(client);
 
         // Delete book
         String requestBody = "id=0";
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1242/library/books/delete"))
+                .uri(serverUri("/library/books/delete"))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                 .build();
@@ -320,7 +301,7 @@ class LibraryAppTest {
 
         // Show books
         request = HttpRequest.newBuilder()
-                .uri(new URI("http://localhost:1242/library/books/show"))
+                .uri(serverUri("/library/books/show"))
                 .GET()
                 .build();
 
