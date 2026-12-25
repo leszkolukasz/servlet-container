@@ -25,9 +25,7 @@ public class ServletContainer {
     private final ServletManager servletManager;
     private final JSPTranspiler jspTranspiler;
 
-    private int port;
-    private ServerSocket serverSocket;
-    private boolean finish; // For graceful shutdown.
+    private volatile boolean finish; // For graceful shutdown.
 
     public ServletContainer(int threads) {
         this.servletManager = new ServletManager();
@@ -36,11 +34,14 @@ public class ServletContainer {
     }
 
     public void start(int port) throws IOException {
-        this.port = port;
-        serverSocket = new ServerSocket(port);
-        serverSocket.setSoTimeout(1000);
+        try (ServerSocket serverSocket = new ServerSocket(port)) {
+            finish = false;
+            serve(serverSocket);
+        }
+    }
 
-        finish = false;
+    void serve(ServerSocket serverSocket) throws IOException {
+        serverSocket.setSoTimeout(1000);
         while (!finish) {
             try {
                 Socket clientSocket = serverSocket.accept();
